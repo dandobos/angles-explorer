@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Angle Explorer</title>
+<style>
+  :root{
+    --bg:#f4f7fb;
+    --panel:#ffffff;
+    --ink:#1d2b3a;
+    --muted:#6b7c93;
+    --line:#2b3a4a;
+    --para:#3a4a5c;
+    --f:#2f6df6;   /* corresponding  F */
+    --x:#8b5cf6;   /* vertically opposite  X */
+    --z:#1aa672;   /* alternate  Z */
+    --c:#f5860a;   /* co-interior  C */
+    --good:#1aa672;
+    --bad:#e5484d;
+    --shadow:0 8px 24px rgba(31,45,61,.10);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
+    background:var(--bg);color:var(--ink);
+    display:flex;flex-direction:column;min-height:100vh;
+  }
+  header{
+    display:flex;align-items:center;gap:12px;padding:14px 18px;
+    background:var(--panel);box-shadow:var(--shadow);position:sticky;top:0;z-index:10;
+  }
+  header h1{font-size:18px;margin:0;font-weight:800;letter-spacing:-.2px}
+  header .dot{font-size:22px}
+  #backBtn{
+    border:none;background:#eef2f8;color:var(--ink);font-weight:700;
+    padding:8px 14px;border-radius:12px;cursor:pointer;font-size:14px;display:none;
+  }
+  #backBtn:hover{background:#e2e9f4}
+  main{flex:1;width:100%;max-width:980px;margin:0 auto;padding:18px}
+
+  /* HOME */
+  .lead{font-size:15px;color:var(--muted);margin:2px 0 18px;max-width:640px}
+  .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+  .card{
+    background:var(--panel);border-radius:18px;padding:18px;cursor:pointer;
+    box-shadow:var(--shadow);border:2px solid transparent;transition:.15s;
+    display:flex;flex-direction:column;gap:6px;text-align:left;
+  }
+  .card:hover{transform:translateY(-3px);border-color:#d7e0ee}
+  .card .emoji{font-size:30px}
+  .card h3{margin:4px 0 0;font-size:17px}
+  .card p{margin:0;font-size:13px;color:var(--muted);line-height:1.4}
+  .card .num{font-size:12px;font-weight:800;color:var(--muted);letter-spacing:1px}
+
+  /* MODE LAYOUT */
+  .modeWrap{display:flex;flex-direction:column;gap:14px}
+  .stageBox{background:var(--panel);border-radius:18px;box-shadow:var(--shadow);padding:10px;overflow:hidden}
+  svg{width:100%;height:auto;display:block;touch-action:none}
+  .panel{background:var(--panel);border-radius:16px;box-shadow:var(--shadow);padding:14px 16px}
+  .panel h2{margin:0 0 8px;font-size:16px}
+  .panel p{margin:6px 0;font-size:14px;color:var(--para);line-height:1.5}
+
+  .chipRow{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0}
+  .chip{
+    border:2px solid #e3e9f2;background:#fff;border-radius:999px;padding:8px 14px;
+    font-weight:700;font-size:14px;cursor:pointer;color:var(--ink);transition:.12s;
+    display:flex;align-items:center;gap:7px;
+  }
+  .chip small{font-weight:600;color:var(--muted);font-size:11px}
+  .chip.on small{color:rgba(255,255,255,.85)}
+  .lt{font-weight:600;color:var(--muted)}
+  .chip:hover{border-color:#cdd8e8}
+  .chip.on{color:#fff;border-color:transparent}
+  .chip.f.on{background:var(--f)} .chip.x.on{background:var(--x)}
+  .chip.z.on{background:var(--z)} .chip.c.on{background:var(--c)}
+  .chip .sw{width:12px;height:12px;border-radius:3px}
+  .chip.f .sw{background:var(--f)} .chip.x .sw{background:var(--x)}
+  .chip.z .sw{background:var(--z)} .chip.c .sw{background:var(--c)}
+  .chip.on .sw{background:rgba(255,255,255,.85)}
+
+  .btn{
+    border:none;border-radius:12px;padding:10px 16px;font-weight:800;font-size:14px;
+    cursor:pointer;background:var(--ink);color:#fff;transition:.12s;
+  }
+  .btn:hover{filter:brightness(1.08)}
+  .btn.ghost{background:#eef2f8;color:var(--ink)}
+  .btn.good{background:var(--good)}
+  .btn:disabled{opacity:.45;cursor:default}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:6px}
+
+  .toggleLine{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--para);margin-top:4px}
+  input[type=checkbox]{width:20px;height:20px;accent-color:var(--f)}
+
+  .answerBox{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+  .answerBox input[type=number]{
+    width:96px;font-size:18px;font-weight:800;padding:9px 10px;border:2px solid #d7e0ee;
+    border-radius:12px;text-align:center;
+  }
+  .feedback{font-weight:800;font-size:15px;margin-top:8px;min-height:22px}
+  .feedback.good{color:var(--good)} .feedback.bad{color:var(--bad)}
+
+  .hintBox{
+    background:#fff8ec;border:2px solid #ffe2b8;border-radius:14px;padding:10px 14px;
+    margin-top:10px;font-size:14px;color:#7a5212;line-height:1.5;display:none;
+  }
+  .hintBox.show{display:block}
+  .hintBox b{color:#5c3d08}
+
+  .pill{display:inline-block;background:#eef2f8;border-radius:999px;padding:3px 10px;
+    font-size:12px;font-weight:800;color:var(--muted);margin-bottom:6px}
+  .scoreline{font-size:13px;color:var(--muted);font-weight:700}
+
+  /* svg label */
+  .anglabel{font:800 17px system-ui;}
+  .guide{font:700 13px system-ui;fill:var(--muted)}
+  @media(max-width:560px){
+    .cards{grid-template-columns:1fr}
+    main{padding:12px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <span class="dot">📐</span>
+  <h1>Angle Explorer</h1>
+  <div style="flex:1"></div>
+  <button id="backBtn">← Menu</button>
+</header>
+<main id="app"></main>
+
+<script>
+/* ============================================================
+   Shared geometry for the parallel-lines + transversal diagram
+   ============================================================ */
+const W=760, H=440;                 // svg viewBox
+const TOPY=150, BOTY=350;           // the two parallel lines (y)
+const MX=W/2, MY=(TOPY+BOTY)/2;     // centre point
+const HALF=(BOTY-TOPY)/2;           // 100
+
+function deg2rad(d){return d*Math.PI/180;}
+function polar(cx,cy,r,d){const a=deg2rad(d);return [cx+r*Math.cos(a), cy+r*Math.sin(a)];}
+
+// arc path sweeping positive angle direction from a0 to a1 (screen coords, y-down)
+function arcPath(cx,cy,r,a0,a1){
+  const [x0,y0]=polar(cx,cy,r,a0), [x1,y1]=polar(cx,cy,r,a1);
+  const large=(a1-a0)>180?1:0;
+  return `M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${r} ${r} 0 ${large} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+}
+
+// intersection of transversal (through MX,MY at given downward angle) with a horizontal line y=ly
+function crossX(angleDeg, ly){
+  const a=deg2rad(angleDeg);
+  const t=(ly-MY)/Math.sin(a);
+  return MX+Math.cos(a)*t;
+}
+
+// the 4 sectors around a vertex where a horizontal line meets a transversal
+// returns {TL,TR,BL,BR} each = {size, mid, a0, a1}
+function vertexSectors(angleDeg){
+  let rays=[0,180,((angleDeg%360)+360)%360,((angleDeg+180)%360+360)%360];
+  rays=[...new Set(rays.map(r=>Math.round(r*1000)/1000))].sort((a,b)=>a-b);
+  const n=rays.length, out={};
+  for(let i=0;i<n;i++){
+    const a0=rays[i];
+    const a1=(i<n-1)?rays[i+1]:rays[0]+360;
+    const size=a1-a0, mid=(a0+a1)/2;
+    const mx=Math.cos(deg2rad(mid)), my=Math.sin(deg2rad(mid));
+    const q=(mx>=0?(my<0?'TR':'BR'):(my<0?'TL':'BL'));
+    out[q]={size:Math.round(size), mid, a0, a1};
+  }
+  return out;
+}
+
+function svgEl(tag,attrs){
+  const e=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for(const k in attrs) e.setAttribute(k,attrs[k]);
+  return e;
+}
+
+/* draw an angle arc + label into a group */
+function drawAngle(g, cx, cy, sector, color, radius, withLabel){
+  g.appendChild(svgEl('path',{d:arcPath(cx,cy,radius,sector.a0,sector.a1),
+    fill:'none',stroke:color,'stroke-width':5,'stroke-linecap':'round'}));
+  if(withLabel){
+    const [lx,ly]=polar(cx,cy,radius+22,sector.mid);
+    const t=svgEl('text',{x:lx,y:ly+6,'text-anchor':'middle',class:'anglabel',fill:color});
+    t.textContent=sector.size+'°';
+    g.appendChild(t);
+  }
+}
+
+/* draw the letter shape (F / Z / C / X) behind the diagram so the nickname
+   is literally visible: the transversal is the spine, the parallels are the arms */
+function drawShapeTrace(svg, angleDeg, fam, x1t, x1b, side){
+  const a=deg2rad(angleDeg), dx=Math.cos(a), dy=Math.sin(a);
+  const P1=[x1t,TOPY], P2=[x1b,BOTY];
+  const arm=98, ext=58, col=getCss('--'+fam);
+  const sgn=(side==='left')?-1:1;
+  const g=svgEl('g',{opacity:.38});
+  function seg(x1,y1,x2,y2){g.appendChild(svgEl('line',{x1,y1,x2,y2,stroke:col,'stroke-width':15,'stroke-linecap':'round'}));}
+  if(fam==='f'){                                   // spine + two arms (right by default, left for the BL pair)
+    seg(P1[0]-dx*ext,P1[1]-dy*ext, P2[0]+dx*ext,P2[1]+dy*ext);
+    seg(P1[0],P1[1], P1[0]+sgn*arm,P1[1]);
+    seg(P2[0],P2[1], P2[0]+sgn*arm,P2[1]);
+  }else if(fam==='z'){                              // top arm left, diagonal, bottom arm right
+    seg(P1[0],P1[1], P2[0],P2[1]);
+    seg(P1[0],P1[1], P1[0]-arm,P1[1]);
+    seg(P2[0],P2[1], P2[0]+arm,P2[1]);
+  }else if(fam==='c'){                              // both arms left = a C
+    seg(P1[0],P1[1], P2[0],P2[1]);
+    seg(P1[0],P1[1], P1[0]-arm,P1[1]);
+    seg(P2[0],P2[1], P2[0]-arm,P2[1]);
+  }else if(fam==='x'){                              // a bold X at the top crossing
+    const L=72;
+    seg(P1[0]-L,P1[1], P1[0]+L,P1[1]);
+    seg(P1[0]-dx*L,P1[1]-dy*L, P1[0]+dx*L,P1[1]+dy*L);
+  }
+  svg.insertBefore(g, svg.firstChild);             // sit behind the arcs and labels
+}
+
+/* draw the two parallel lines with arrow marks + the transversal */
+function drawFrame(svg, angleDeg, extendReach){
+  // extendReach: undefined => full transversal. number 0..1 => transversal from top only, growing toward bottom line
+  const x1t=crossX(angleDeg,TOPY), x1b=crossX(angleDeg,BOTY);
+
+  // parallel lines
+  for(const y of [TOPY,BOTY]){
+    svg.appendChild(svgEl('line',{x1:40,y1:y,x2:W-40,y2:y,stroke:'var(--para)','stroke-width':4,'stroke-linecap':'round'}));
+    // little arrow ticks to show "parallel"
+    const tick=(y===TOPY)?-1:1;
+    [-1,1].forEach(()=>{});
+    const cx=W-90;
+    svg.appendChild(svgEl('path',{d:`M ${cx} ${y-7} l 10 7 l -10 7`,fill:'none',stroke:'var(--para)','stroke-width':3,'stroke-linecap':'round','stroke-linejoin':'round'}));
+    svg.appendChild(svgEl('path',{d:`M ${cx-14} ${y-7} l 10 7 l -10 7`,fill:'none',stroke:'var(--para)','stroke-width':3,'stroke-linecap':'round','stroke-linejoin':'round'}));
+  }
+
+  // transversal direction
+  const a=deg2rad(angleDeg);
+  const dx=Math.cos(a), dy=Math.sin(a);
+
+  if(extendReach===undefined){
+    // full line, extended a bit past both intersections
+    const ext=70;
+    const ax=x1t-dx*ext, ay=TOPY-dy*ext;
+    const bx=x1b+dx*ext, by=BOTY+dy*ext;
+    svg.appendChild(svgEl('line',{x1:ax,y1:ay,x2:bx,y2:by,stroke:'var(--line)','stroke-width':4,'stroke-linecap':'round'}));
+  }else{
+    // transversal known from top crossing; drawn downward only by reach
+    const ext=70;
+    const ax=x1t-dx*ext, ay=TOPY-dy*ext;
+    // full distance from top crossing to bottom crossing
+    const fullLen=Math.hypot(x1b-x1t,BOTY-TOPY);
+    const drawn=fullLen*Math.min(extendReach,1.18);
+    const ex=x1t+dx*drawn, ey=TOPY+dy*drawn;
+    svg.appendChild(svgEl('line',{x1:ax,y1:ay,x2:ex,y2:ey,stroke:'var(--line)','stroke-width':4,'stroke-linecap':'round'}));
+  }
+  return {x1t,x1b,dx,dy};
+}
+
+/* ============================================================
+   APP SHELL / ROUTER
+   ============================================================ */
+const app=document.getElementById('app');
+const backBtn=document.getElementById('backBtn');
+backBtn.onclick=()=>renderHome();
+
+function clear(){app.innerHTML='';}
+
+const MODES={
+  explore:{emoji:'🔎',title:'Explore',num:'STEP 1',desc:'Rotate the line and watch the angles. Light up F, X, Z and C angle families.'},
+  extend:{emoji:'📏',title:'Extend the line',num:'STEP 2',desc:'The line is too short to reach. Drag it longer until it crosses, then read the angle.'},
+  calc:{emoji:'➕',title:'180° and 360°',num:'STEP 3',desc:'Angles on a straight line make 180°. Angles around a point make 360°. Find the missing one.'},
+  challenge:{emoji:'🎯',title:'Challenge',num:'STEP 4',desc:'Work out the missing angle. Stuck? Tap for a clue, then a bigger clue.'},
+  transversal:{emoji:'🧭',title:'Transversals',num:'STEP 5',desc:'A transversal is the line that crosses the parallels. Learn the words and name each angle pair.'},
+  advanced:{emoji:'🚀',title:'Advanced',num:'STEP 6',desc:'Algebra angles! One angle is an expression like (2x + 30). Build an equation and solve for x.'}
+};
+
+function renderHome(){
+  clear(); backBtn.style.display='none';
+  const lead=document.createElement('p');
+  lead.className='lead';
+  lead.textContent='Learn how angles work when a straight line crosses two parallel lines. Start at Step 1 and play your way through.';
+  const cards=document.createElement('div'); cards.className='cards';
+  for(const key in MODES){
+    const m=MODES[key];
+    const c=document.createElement('button'); c.className='card';
+    c.innerHTML=`<div class="emoji">${m.emoji}</div>
+      <div class="num">${m.num}</div>
+      <h3>${m.title}</h3><p>${m.desc}</p>`;
+    c.onclick=()=>routes[key]();
+    cards.appendChild(c);
+  }
+  app.appendChild(lead); app.appendChild(cards);
+
+  const note=document.createElement('p');
+  note.className='lead'; note.style.marginTop='18px';
+  note.innerHTML='<b>Quick key:</b> <span style="color:var(--f)">F-angles</span> match (corresponding) · '+
+    '<span style="color:var(--x)">X-angles</span> are equal across a cross (vertically opposite) · '+
+    '<span style="color:var(--z)">Z-angles</span> are equal (alternate) · '+
+    '<span style="color:var(--c)">C-angles</span> add to 180° (co-interior).';
+  app.appendChild(note);
+}
+
+function modeShell(titleEmoji,title){
+  clear(); backBtn.style.display='inline-block';
+  const wrap=document.createElement('div'); wrap.className='modeWrap';
+  app.appendChild(wrap);
+  return wrap;
+}
+
+/* ============================================================
+   MODE 1 — EXPLORE
+   ============================================================ */
+function exploreMode(){
+  const wrap=modeShell();
+  const stageBox=document.createElement('div'); stageBox.className='stageBox';
+  const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`}); stageBox.appendChild(svg);
+  wrap.appendChild(stageBox);
+
+  const panel=document.createElement('div'); panel.className='panel';
+  panel.innerHTML=`<h2>🔎 Explore the angles</h2>
+    <p>Drag the <b>orange handle</b> to tilt the crossing line. Tap a family below. <span class="lt">F</span> and <span class="lt">X</span> angles are the building blocks; <span class="lt">Z</span> and <span class="lt">C</span> angles are <b>built up from them, step by step</b>.</p>`;
+  const chipRow=document.createElement('div'); chipRow.className='chipRow';
+  const families=[
+    {k:'f',term:'Corresponding',letter:'F-angles'},
+    {k:'x',term:'Vertically opposite',letter:'X-angles'},
+    {k:'z',term:'Alternate',letter:'Z-angles'},
+    {k:'c',term:'Co-interior',letter:'C-angles'}
+  ];
+  const state={active:null, step:0, angle:62, showAll:true};
+  families.forEach(f=>{
+    const b=document.createElement('button'); b.className='chip '+f.k;
+    b.innerHTML=`<span class="sw"></span><b>${f.term}</b> <small>${f.letter}</small>`;
+    b.onclick=()=>{state.active=(state.active===f.k)?null:f.k; state.step=0; syncChips(); draw();};
+    b.dataset.k=f.k; chipRow.appendChild(b);
+  });
+  panel.appendChild(chipRow);
+
+  const tl=document.createElement('label'); tl.className='toggleLine';
+  tl.innerHTML=`<input type="checkbox" checked> Show every angle number`;
+  tl.querySelector('input').onchange=e=>{state.showAll=e.target.checked;draw();};
+  panel.appendChild(tl);
+
+  const explain=document.createElement('div'); explain.className='hintBox show';
+  explain.style.cssText+='background:#eef4ff;border-color:#cfe0ff;color:#234;';
+  panel.appendChild(explain);
+
+  const stepRow=document.createElement('div'); stepRow.className='row'; stepRow.style.display='none';
+  const backB=document.createElement('button'); backB.className='btn ghost'; backB.textContent='◀ Back';
+  const nextB=document.createElement('button'); nextB.className='btn'; nextB.textContent='Next ▶';
+  const stepLbl=document.createElement('span'); stepLbl.className='scoreline';
+  backB.onclick=()=>{state.step=Math.max(0,state.step-1);draw();};
+  nextB.onclick=()=>{const m=STEPS[state.active].length;state.step=Math.min(m-1,state.step+1);draw();};
+  stepRow.append(backB,nextB,stepLbl);
+  panel.appendChild(stepRow);
+  wrap.appendChild(panel);
+
+  // F and X are shown directly (they are the building blocks)
+  const DIRECT={
+    f:{arcs:[['top.BR','f'],['bot.BR','f']], shape:{fam:'f'},
+       text:`Spot the <b>F</b>? These angles are in the <b>same position</b> at each crossing — they are <b>corresponding</b> angles <span class="lt">(F-angles)</span> — so they are always <b>equal</b>.`},
+    x:{arcs:[['top.TR','x'],['top.BL','x']], shape:{fam:'x'},
+       text:`These are made by the <b>X</b> where two lines cross — they are <b>vertically opposite</b> angles <span class="lt">(X-angles)</span> — and they are always <b>equal</b>.`}
+  };
+  // Z and C are derived step-by-step from F and X (and the straight-line fact)
+  const STEPS={
+    z:[
+      {arcs:[['top.BL','z'],['bot.TR','z']], shape:{fam:'z'},
+       text:`Goal: show these two <b>alternate</b> angles <span class="lt">(Z-angles)</span> are <b>equal</b>. We'll build it from angles we already know — press <b>Next ▶</b>.`},
+      {arcs:[['top.BL','x'],['top.TR','x']], shape:{fam:'x'},
+       text:`<b>Step 1 — vertically opposite:</b> the angle straight across the <b>X</b> is <b>equal</b> <span class="lt">(X-angles)</span>.`},
+      {arcs:[['top.TR','f'],['bot.TR','f']],
+       text:`<b>Step 2 — corresponding:</b> that angle and our target are in the <b>same position</b> <span class="lt">(F-angles)</span>, so they're <b>equal</b> too.`},
+      {arcs:[['top.BL','z'],['bot.TR','z']], shape:{fam:'z'},
+       text:`So the two <b>alternate</b> angles <span class="lt">(Z)</span> are <b>equal</b> ✅ — proved with a <b>vertically opposite</b> angle, then a <b>corresponding</b> angle.`}
+    ],
+    c:[
+      {arcs:[['top.BL','c'],['bot.TL','c']], shape:{fam:'c'},
+       text:`Goal: show these two <b>co-interior</b> angles <span class="lt">(C-angles)</span> <b>add up to 180°</b>. Press <b>Next ▶</b>.`},
+      {arcs:[['top.BL','f'],['bot.BL','f']], shape:{fam:'f',side:'left'},
+       text:`<b>Step 1 — corresponding:</b> the top angle equals the one in the <b>same position</b> directly below it <span class="lt">(F-angles)</span>.`},
+      {arcs:[['bot.BL','c'],['bot.TL','c']], lineHi:true,
+       text:`<b>Step 2 — straight line = 180°:</b> that angle and our target sit on the <b>straight bottom line</b>, so together they make <b>180°</b>.`},
+      {arcs:[['top.BL','c'],['bot.TL','c']], shape:{fam:'c'},
+       text:`So the two <b>co-interior</b> angles <span class="lt">(C)</span> <b>add up to 180°</b> ✅ — proved with a <b>corresponding</b> angle, then a <b>straight line</b>.`}
+    ]
+  };
+
+  function syncChips(){
+    chipRow.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.k===state.active));
+  }
+
+  function draw(){
+    svg.innerHTML='';
+    const {x1t,x1b}=drawFrame(svg,state.angle);
+    const sec=vertexSectors(state.angle);
+    const R=30, A=state.active;
+    const colorOf={f:getCss('--f'),x:getCss('--x'),z:getCss('--z'),c:getCss('--c')};
+
+    let view=null, stepped=false, total=0;
+    if(A && DIRECT[A]) view=DIRECT[A];
+    else if(A && STEPS[A]){ stepped=true; total=STEPS[A].length; view=STEPS[A][Math.min(state.step,total-1)]; }
+
+    if(view && view.lineHi){
+      svg.appendChild(svgEl('line',{x1:40,y1:BOTY,x2:W-40,y2:BOTY,stroke:getCss('--c'),'stroke-width':13,'stroke-linecap':'round',opacity:.25}));
+    }
+
+    function place(vt,vy,vx){
+      for(const q of ['TL','TR','BL','BR']){
+        const ent=view&&view.arcs.find(a=>a[0]===vt+'.'+q);
+        if(ent){ drawAngle(svg,vx,vy,sec[q], colorOf[ent[1]], R, true); }
+        else if(state.showAll){ drawAngle(svg,vx,vy,sec[q], '#9fb0c6', R, true); }
+        else { svg.appendChild(svgEl('path',{d:arcPath(vx,vy,R,sec[q].a0,sec[q].a1),fill:'none',stroke:'#dfe6f0','stroke-width':4})); }
+      }
+    }
+    place('top',TOPY,x1t);
+    place('bot',BOTY,x1b);
+    if(view && view.shape) drawShapeTrace(svg,state.angle,view.shape.fam,x1t,x1b,view.shape.side);
+
+    const a=deg2rad(state.angle);
+    const hx=MX+Math.cos(a)*150, hy=MY+Math.sin(a)*150;
+    svg.appendChild(svgEl('circle',{cx:hx,cy:hy,r:24,fill:'none',stroke:'var(--c)','stroke-width':2,opacity:.4}));
+    const handle=svgEl('circle',{cx:hx,cy:hy,r:15,fill:'var(--c)',stroke:'#fff','stroke-width':3,style:'cursor:grab'});
+    svg.appendChild(handle);
+    enableRotate(svg,handle,state,draw);
+
+    explain.innerHTML = view ? view.text
+      : 'Tip: tap a family above. <span class="lt">F</span> and <span class="lt">X</span> angles are shown straight away; <span class="lt">Z</span> and <span class="lt">C</span> angles are <b>built up step by step</b>.';
+    if(stepped){
+      stepRow.style.display='flex';
+      stepLbl.textContent=`Step ${state.step+1} of ${total}`;
+      backB.disabled=state.step===0; nextB.disabled=state.step===total-1;
+    }else stepRow.style.display='none';
+  }
+  draw();
+}
+
+/* rotate handle helper: updates state.angle from pointer around centre */
+function enableRotate(svg,handle,state,redraw){
+  function pt(e){
+    const r=svg.getBoundingClientRect();
+    const cx=(e.touches?e.touches[0].clientX:e.clientX)-r.left;
+    const cy=(e.touches?e.touches[0].clientY:e.clientY)-r.top;
+    return [cx*(W/r.width), cy*(H/r.height)];
+  }
+  function move(e){
+    e.preventDefault();
+    const [x,y]=pt(e);
+    let ang=Math.atan2(y-MY,x-MX)*180/Math.PI;
+    if(Math.sin(deg2rad(ang))<0) ang+=180;        // keep handle on the downward ray
+    ang=((ang%360)+360)%360;
+    state.angle=Math.max(22,Math.min(158,ang));
+    redraw();
+  }
+  function up(){window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);}
+  handle.addEventListener('pointerdown',e=>{e.preventDefault();window.addEventListener('pointermove',move);window.addEventListener('pointerup',up);});
+}
+
+/* ============================================================
+   MODE 2 — EXTEND THE LINE
+   ============================================================ */
+const EXTEND_PUZZLES=[
+  {angle:65, given:'top'},
+  {angle:118,given:'top'},
+  {angle:48, given:'top'}
+];
+let extendIdx=0;
+function extendMode(){
+  const wrap=modeShell();
+  const stageBox=document.createElement('div'); stageBox.className='stageBox';
+  const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`}); stageBox.appendChild(svg);
+  wrap.appendChild(stageBox);
+
+  const panel=document.createElement('div'); panel.className='panel';
+  wrap.appendChild(panel);
+
+  const pz=EXTEND_PUZZLES[extendIdx];
+  const givenSec=vertexSectors(pz.angle).BR.size; // the marked angle at the top
+  const state={reach:0.22, crossed:false};
+
+  panel.innerHTML=`<span class="pill">Puzzle ${extendIdx+1} of ${EXTEND_PUZZLES.length}</span>
+    <h2>📏 Extend the line to find the angle</h2>
+    <p>The crossing line stops before it reaches the second parallel line, so we can't see the bottom angle yet.
+    <b>Drag the orange handle downwards</b> to make the line longer until it crosses.</p>`;
+
+  const status=document.createElement('p'); status.style.fontWeight='700';
+  panel.appendChild(status);
+
+  const ansWrap=document.createElement('div');
+  panel.appendChild(ansWrap);
+
+  function buildAnswer(){
+    ansWrap.innerHTML=`<p>Now you can see the new crossing. The marked top angle is <b>${givenSec}°</b>.
+      What is its <b style="color:var(--f)">corresponding angle</b> — the one in the <b>same position</b>, making an <b>F</b> — at the bottom crossing?</p>
+      <div class="answerBox">
+        <input type="number" id="exIn" placeholder="?"> <span style="font-weight:800">°</span>
+        <button class="btn" id="exCheck">Check</button>
+        <button class="btn ghost" id="exHint">Clue</button>
+      </div>
+      <div class="feedback" id="exFb"></div>
+      <div class="hintBox" id="exHintBox"></div>`;
+    const inp=ansWrap.querySelector('#exIn');
+    const fb=ansWrap.querySelector('#exFb');
+    ansWrap.querySelector('#exCheck').onclick=()=>{
+      const v=parseInt(inp.value,10);
+      if(v===givenSec){
+        fb.className='feedback good';
+        fb.textContent='✅ Yes! These are corresponding angles (F-angles), so they are equal: '+givenSec+'°.';
+        nextBtn.disabled=false;
+      }else{
+        fb.className='feedback bad';
+        fb.textContent='Not yet. These are corresponding angles, so they match the top one exactly. Try again.';
+      }
+    };
+    const hb=ansWrap.querySelector('#exHintBox');
+    ansWrap.querySelector('#exHint').onclick=()=>{
+      hb.classList.add('show');
+      hb.innerHTML='<b>Clue:</b> The two angles sit in the <b>same spot</b> at each crossing (an F shape). '+
+        'Corresponding angles are always <b>equal</b>, so the answer is the same number as the top angle.';
+    };
+    inp.focus();
+  }
+
+  const nextBtn=document.createElement('button');
+  nextBtn.className='btn good'; nextBtn.textContent='Next puzzle →'; nextBtn.disabled=true;
+  nextBtn.style.marginTop='12px';
+  nextBtn.onclick=()=>{extendIdx=(extendIdx+1)%EXTEND_PUZZLES.length;extendMode();};
+  panel.appendChild(nextBtn);
+
+  function draw(){
+    svg.innerHTML='';
+    drawFrame(svg,pz.angle,state.reach);
+    const R=30;
+    // top marked angle (given) always visible
+    const x1t=crossX(pz.angle,TOPY);
+    const topSec=vertexSectors(pz.angle);
+    drawAngle(svg, x1t,TOPY, topSec.BR, getCss('--f'), R, true);
+
+    if(state.reach>=1){
+      state.crossed=true;
+      const x1b=crossX(pz.angle,BOTY);
+      const botSec=vertexSectors(pz.angle);
+      // reveal corresponding (BR) at bottom, highlighted but unlabeled (they answer it)
+      svg.appendChild(svgEl('path',{d:arcPath(x1b,BOTY,R,botSec.BR.a0,botSec.BR.a1),fill:'none',stroke:getCss('--f'),'stroke-width':6,'stroke-linecap':'round'}));
+      const [lx,ly]=polar(x1b,BOTY,R+22,botSec.BR.mid);
+      const q=svgEl('text',{x:lx,y:ly+6,'text-anchor':'middle',class:'anglabel',fill:getCss('--f')});
+      q.textContent='?'; svg.appendChild(q);
+      drawShapeTrace(svg, pz.angle, 'f', x1t, x1b);
+    }
+
+    // draggable end handle
+    const a=deg2rad(pz.angle);
+    const fullLen=Math.hypot(crossX(pz.angle,BOTY)-x1t,BOTY-TOPY);
+    const drawn=fullLen*Math.min(state.reach,1.18);
+    const hx=x1t+Math.cos(a)*drawn, hy=TOPY+Math.sin(a)*drawn;
+    const handle=svgEl('circle',{cx:hx,cy:hy,r:15,fill:'var(--c)',stroke:'#fff','stroke-width':3,style:'cursor:grab'});
+    svg.appendChild(handle);
+    const lbl=svgEl('text',{x:hx,y:hy+5,'text-anchor':'middle',fill:'#fff',style:'font:800 13px system-ui'});
+    lbl.textContent='↕'; svg.appendChild(lbl);
+
+    enableExtendDrag(svg,handle,pz,state,()=>{
+      draw();
+      if(state.reach>=1 && !ansWrap.dataset.built){
+        ansWrap.dataset.built='1'; status.textContent='✅ The line now crosses both parallels!'; buildAnswer();
+      }
+    });
+
+    if(state.reach<1){status.textContent='Keep dragging — the line still has to reach the bottom parallel line.';}
+  }
+  draw();
+}
+function getCss(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+
+function enableExtendDrag(svg,handle,pz,state,redraw){
+  const a=deg2rad(pz.angle);
+  const x1t=crossX(pz.angle,TOPY);
+  const fullLen=Math.hypot(crossX(pz.angle,BOTY)-x1t,BOTY-TOPY);
+  function pt(e){
+    const r=svg.getBoundingClientRect();
+    const cx=(e.touches?e.touches[0].clientX:e.clientX)-r.left;
+    const cy=(e.touches?e.touches[0].clientY:e.clientY)-r.top;
+    return [cx*(W/r.width), cy*(H/r.height)];
+  }
+  function move(e){
+    e.preventDefault();
+    const [x,y]=pt(e);
+    // project pointer onto the line direction from top crossing
+    const proj=(x-x1t)*Math.cos(a)+(y-TOPY)*Math.sin(a);
+    state.reach=Math.max(0.15,Math.min(1.15,proj/fullLen));
+    redraw();
+  }
+  function up(){window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);}
+  handle.addEventListener('pointerdown',e=>{e.preventDefault();window.addEventListener('pointermove',move);window.addEventListener('pointerup',up);});
+}
+
+/* ============================================================
+   MODE 3 — 180° and 360°
+   ============================================================ */
+let calcKind='line';
+function calcMode(){
+  const wrap=modeShell();
+  const stageBox=document.createElement('div'); stageBox.className='stageBox';
+  const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`}); stageBox.appendChild(svg);
+  wrap.appendChild(stageBox);
+
+  const panel=document.createElement('div'); panel.className='panel';
+  wrap.appendChild(panel);
+
+  const seg=document.createElement('div'); seg.className='chipRow';
+  [['line','Straight line = 180°'],['point','Around a point = 360°']].forEach(([k,t])=>{
+    const b=document.createElement('button'); b.className='chip'+(calcKind===k?' on f':'');
+    b.style.background=calcKind===k?'var(--f)':''; b.style.color=calcKind===k?'#fff':'';
+    b.textContent=t; b.onclick=()=>{calcKind=k;calcMode();}; seg.appendChild(b);
+  });
+  panel.appendChild(seg);
+
+  // build a puzzle
+  const puzzle=makeCalcPuzzle(calcKind);
+  drawCalc(svg,puzzle);
+
+  const total = calcKind==='line'?180:360;
+  panel.insertAdjacentHTML('beforeend',
+    `<h2>➕ Find the missing angle</h2>
+     <p>${calcKind==='line'
+        ? 'These angles all sit on one side of a <b>straight line</b>, so together they make <b>180°</b>.'
+        : 'These angles go all the way <b>around a point</b>, so together they make <b>360°</b>.'}
+        The known angles are shown. What is the missing angle <b style="color:var(--c)">x</b>?</p>`);
+
+  const ab=document.createElement('div'); ab.className='answerBox';
+  ab.innerHTML=`<input type="number" id="cIn" placeholder="?"> <span style="font-weight:800">°</span>
+    <button class="btn" id="cCheck">Check</button>
+    <button class="btn ghost" id="cHint">Clue</button>
+    <button class="btn ghost" id="cNew">New one</button>`;
+  panel.appendChild(ab);
+  const fb=document.createElement('div'); fb.className='feedback'; panel.appendChild(fb);
+  const hb=document.createElement('div'); hb.className='hintBox'; panel.appendChild(hb);
+
+  ab.querySelector('#cCheck').onclick=()=>{
+    const v=parseInt(ab.querySelector('#cIn').value,10);
+    if(v===puzzle.missing){
+      fb.className='feedback good';
+      fb.textContent=`✅ Correct! ${puzzle.known.join(' + ')} + ${puzzle.missing} = ${total}°.`;
+    }else{
+      fb.className='feedback bad';
+      fb.textContent='Not quite. Add up the angles you know, then take that away from '+total+'°.';
+    }
+  };
+  let hstep=0;
+  ab.querySelector('#cHint').onclick=()=>{
+    hb.classList.add('show'); hstep++;
+    if(hstep===1){
+      hb.innerHTML=`<b>Clue 1:</b> All the angles together make <b>${total}°</b>.`;
+    }else if(hstep===2){
+      hb.innerHTML=`<b>Clue 2:</b> Add the known angles: ${puzzle.known.join(' + ')} = <b>${puzzle.known.reduce((a,b)=>a+b,0)}°</b>.`;
+    }else{
+      hb.innerHTML=`<b>Clue 3:</b> ${total}° − ${puzzle.known.reduce((a,b)=>a+b,0)}° = <b>${puzzle.missing}°</b>.`;
+    }
+  };
+  ab.querySelector('#cNew').onclick=()=>calcMode();
+}
+
+function makeCalcPuzzle(kind){
+  const total=kind==='line'?180:360;
+  // pick 2-3 known angles that leave a sensible remainder
+  let parts;
+  for(let tries=0;tries<200;tries++){
+    const n=kind==='line'?(2+(Math.floor(seed()*2))):(2+Math.floor(seed()*3));
+    parts=[];let sum=0,ok=true;
+    for(let i=0;i<n;i++){
+      const v=10*(2+Math.floor(seed()*((total/10)-4)));
+      parts.push(v);sum+=v;
+    }
+    const missing=total-sum;
+    if(missing>=20 && missing<=total-20){ return {known:parts, missing, total}; }
+  }
+  return {known:[60,40], missing:total-100, total};
+}
+// simple deterministic-ish pseudo random (Date/Math.random avoided isn't required in browser, but keep light)
+let _s=Math.floor(performance.now()*1000)%99991;
+function seed(){_s=(_s*48271)%2147483647;return _s/2147483647;}
+
+function drawCalc(svg,p){
+  svg.innerHTML='';
+  const cx=W/2, cy=H/2+10, R=120;
+  const total=p.total;
+  const angles=[...p.known,p.missing];
+  // shuffle position of missing a bit: put it not always last
+  const missIndex=Math.floor(seed()*angles.length);
+  const order=[]; let ki=0;
+  for(let i=0;i<angles.length;i++){ if(i===missIndex){order.push({v:p.missing,miss:true});} else {order.push({v:p.known[ki++],miss:false});} }
+
+  let start = (p.total===180)?180:215;  // line: along negative x; point: arbitrary
+  // base line for the straight-line case
+  if(total===180){
+    svg.appendChild(svgEl('line',{x1:cx-150,y1:cy,x2:cx+150,y2:cy,stroke:'var(--para)','stroke-width':4,'stroke-linecap':'round'}));
+    start=180; // start pointing left, sweep up over the top (180 -> 360 in screen = upper half)
+  }else{
+    svg.appendChild(svgEl('circle',{cx:cx,cy:cy,r:4,fill:'var(--para)'}));
+  }
+
+  let cur=start;
+  const dir = (total===180)? +1 : +1; // sweep increasing screen angle
+  order.forEach((seg,i)=>{
+    const a0=cur, a1=cur+seg.v;
+    // ray at a1
+    const [rx,ry]=polar(cx,cy,R,a1);
+    svg.appendChild(svgEl('line',{x1:cx,y1:cy,x2:rx,y2:ry,stroke:'var(--line)','stroke-width':4,'stroke-linecap':'round'}));
+    // first ray at start
+    if(i===0){const [sx,sy]=polar(cx,cy,R,a0);svg.appendChild(svgEl('line',{x1:cx,y1:cy,x2:sx,y2:sy,stroke:total===180?'var(--para)':'var(--line)','stroke-width':4,'stroke-linecap':'round'}));}
+    // arc + label
+    const col=seg.miss?getCss('--c'):'var(--line)';
+    svg.appendChild(svgEl('path',{d:arcPath(cx,cy,38,a0,a1),fill:'none',stroke:seg.miss?getCss('--c'):'#9fb0c6','stroke-width':5,'stroke-linecap':'round'}));
+    const [lx,ly]=polar(cx,cy,62,(a0+a1)/2);
+    const t=svgEl('text',{x:lx,y:ly+6,'text-anchor':'middle',class:'anglabel',fill:seg.miss?getCss('--c'):'var(--ink)'});
+    t.textContent=seg.miss?'x':seg.v+'°';
+    svg.appendChild(t);
+    cur=a1;
+  });
+}
+
+/* ============================================================
+   MODE 4 — CHALLENGE
+   ============================================================ */
+const REL=[
+  {k:'f',term:'Corresponding',letter:'F-angles',rule:'sit in the same position at each crossing, so they are EQUAL',equal:true,
+   given:'top.BR',target:'bot.BR'},
+  {k:'x',term:'Vertically opposite',letter:'X-angles',rule:'are across a crossing point, so they are EQUAL',equal:true,
+   given:'top.BR',target:'top.TL'},
+  {k:'z',term:'Alternate',letter:'Z-angles',rule:'are inside the parallels on opposite sides, so they are EQUAL',equal:true,
+   given:'top.BL',target:'bot.TR', via:'top.TR', viaColor:'--x', viaShape:{fam:'x'},
+   clues:(g,t)=>[
+     `<b>Clue 1:</b> These are <b>alternate</b> angles <span class="lt">(Z-angles)</span>. We can find <b>x</b> in <b>two steps</b>, using angles we already know.`,
+     `<b>Step 1 — vertically opposite:</b> the angle straight across the X from the ${g}° is also <b>${g}°</b> <span class="lt">(X-angles)</span> — now shown in <b style="color:var(--x)">purple</b>.`,
+     `<b>Step 2 — corresponding:</b> that purple ${g}° angle and <b>x</b> are in the <b>same position</b> <span class="lt">(F-angles)</span>, so <b>x = ${t}°</b>.`
+   ],
+   success:(g,t)=>`✅ Correct! Two steps: a <b style="color:var(--x)">vertically opposite</b> angle (${g}°), then a <b style="color:var(--f)">corresponding</b> angle → <b>x = ${t}°</b>.`},
+  {k:'c',term:'Co-interior',letter:'C-angles',rule:'are inside the parallels on the same side, so they ADD UP TO 180°',equal:false,
+   given:'top.BL',target:'bot.TL', via:'bot.BL', viaColor:'--f', viaShape:{fam:'f',side:'left'},
+   clues:(g,t)=>[
+     `<b>Clue 1:</b> These are <b>co-interior</b> angles <span class="lt">(C-angles)</span> — they <b>add up to 180°</b>. We can show why in <b>two steps</b>.`,
+     `<b>Step 1 — corresponding:</b> the angle in the <b>same position</b> directly below is also <b>${g}°</b> <span class="lt">(F-angles)</span> — now shown in <b style="color:var(--f)">blue</b>.`,
+     `<b>Step 2 — straight line = 180°:</b> that ${g}° angle and <b>x</b> sit on the <b>straight bottom line</b>, so x = 180° − ${g}° = <b>${t}°</b>.`
+   ],
+   success:(g,t)=>`✅ Correct! Two steps: a <b style="color:var(--f)">corresponding</b> angle (${g}°), then <b>angles on a straight line</b> (180°) → <b>x = ${t}°</b>.`}
+];
+let chScore=0, chDone=0;
+function challengeMode(){
+  const wrap=modeShell();
+  const stageBox=document.createElement('div'); stageBox.className='stageBox';
+  const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`}); stageBox.appendChild(svg);
+  wrap.appendChild(stageBox);
+  const panel=document.createElement('div'); panel.className='panel';
+  wrap.appendChild(panel);
+
+  // pick relationship + angle
+  const rel=REL[Math.floor(seed()*REL.length)];
+  const baseAngle=20+Math.floor(seed()*9)*10 + (seed()<.5?0:0); // 20..100
+  let ang=Math.max(28,Math.min(152, 30+Math.floor(seed()*100)));
+  // make the given angle a clean number
+  const secAll=vertexSectors(ang);
+  const givenSec=getSec(ang,rel.given);
+  const givenVal=givenSec.size;
+  const targetVal = rel.equal? givenVal : 180-givenVal;
+
+  drawChallenge(svg,ang,rel,'?');
+
+  panel.innerHTML=`<div class="row" style="justify-content:space-between">
+      <span class="pill">Challenge</span>
+      <span class="scoreline">Score: ${chScore} / ${chDone}</span></div>
+    <h2>🎯 Find angle <span style="color:var(--c)">x</span></h2>
+    <p>The <b style="color:var(--f)">blue angle</b> is <b>${givenVal}°</b>. Work out the <b style="color:var(--c)">orange angle x</b>.</p>`;
+
+  const ab=document.createElement('div'); ab.className='answerBox';
+  ab.innerHTML=`<input type="number" id="chIn" placeholder="?"> <span style="font-weight:800">°</span>
+    <button class="btn" id="chCheck">Check</button>
+    <button class="btn ghost" id="chHint">Clue</button>`;
+  panel.appendChild(ab);
+  const fb=document.createElement('div'); fb.className='feedback'; panel.appendChild(fb);
+  const hb=document.createElement('div'); hb.className='hintBox'; panel.appendChild(hb);
+  const next=document.createElement('button'); next.className='btn good'; next.style.marginTop='12px';
+  next.textContent='Next →'; next.disabled=true; next.onclick=()=>challengeMode();
+  panel.appendChild(next);
+
+  let answered=false;
+  ab.querySelector('#chCheck').onclick=()=>{
+    if(answered) return;
+    const v=parseInt(ab.querySelector('#chIn').value,10);
+    chDone++;
+    if(v===targetVal){
+      chScore++; answered=true;
+      fb.className='feedback good';
+      fb.innerHTML = rel.success ? rel.success(givenVal,targetVal)
+        : `✅ Correct! These are <b>${rel.term.toLowerCase()}</b> angles <span class="lt">(${rel.letter})</span> — they ${rel.equal?'are <b>equal</b>':'<b>add to 180°</b>'}.`;
+      drawChallenge(svg,ang,rel,targetVal+'°', rel.k);
+      next.disabled=false;
+    }else{
+      fb.className='feedback bad';
+      fb.textContent='Not yet — try a clue to see how these two angles are linked.';
+    }
+    panel.querySelector('.scoreline').textContent=`Score: ${chScore} / ${chDone}`;
+  };
+  let hs=0;
+  const genericClues=[
+    `<b>Clue 1:</b> Look at the shape the two angles make. They are <b>${rel.term.toLowerCase()}</b> angles <span class="lt">(${rel.letter})</span>.`,
+    `<b>Clue 2:</b> <b>${rel.term}</b> angles ${rel.rule}.`,
+    rel.equal
+      ? `<b>Clue 3:</b> They are <b>equal</b>, so x = <b>${givenVal}°</b>.`
+      : `<b>Clue 3:</b> They <b>add to 180°</b>, so x = 180° − ${givenVal}° = <b>${targetVal}°</b>.`
+  ];
+  ab.querySelector('#chHint').onclick=()=>{
+    hb.classList.add('show'); hs++;
+    const clues = rel.clues ? rel.clues(givenVal,targetVal) : genericClues;
+    hb.innerHTML = clues[Math.min(hs-1, clues.length-1)];
+    // two-step relationships: reveal the stepping-stone angle visually
+    if(rel.via && hs>=2 && !answered){
+      drawChallenge(svg,ang,rel,'x',rel.viaShape,{key:rel.via,val:givenVal,color:rel.viaColor});
+    }
+  };
+}
+function getSec(ang,key){
+  const [v,q]=key.split('.');
+  return vertexSectors(ang)[q];
+}
+function drawChallenge(svg,ang,rel,targetLabel,shape,via){
+  svg.innerHTML='';
+  const {x1t,x1b}=drawFrame(svg,ang);
+  const R=30;
+  const sec=vertexSectors(ang);
+  function vy(v){return v==='top'?TOPY:BOTY;}
+  function vx(v){return v==='top'?x1t:x1b;}
+  // faint all arcs
+  ['top','bot'].forEach(vt=>{const yy=vt==='top'?TOPY:BOTY;const xx=vt==='top'?x1t:x1b;
+    ['TL','TR','BL','BR'].forEach(q=>{svg.appendChild(svgEl('path',{d:arcPath(xx,yy,R,sec[q].a0,sec[q].a1),fill:'none',stroke:'#e4ebf4','stroke-width':4}));});
+  });
+  // given (blue)
+  const [gv,gq]=rel.given.split('.');
+  drawAngle(svg, vx(gv==='top'?'top':'bot'), gv==='top'?TOPY:BOTY, sec[gq], getCss('--f'), R, true);
+  // target (orange) labelled with x or answer
+  const [tv,tq]=rel.target.split('.');
+  const txx = tv==='top'?x1t:x1b, tyy=tv==='top'?TOPY:BOTY;
+  svg.appendChild(svgEl('path',{d:arcPath(txx,tyy,R,sec[tq].a0,sec[tq].a1),fill:'none',stroke:getCss('--c'),'stroke-width':6,'stroke-linecap':'round'}));
+  const [lx,ly]=polar(txx,tyy,R+22,sec[tq].mid);
+  const t=svgEl('text',{x:lx,y:ly+6,'text-anchor':'middle',class:'anglabel',fill:getCss('--c')});
+  t.textContent=targetLabel==='?'?'x':targetLabel;
+  svg.appendChild(t);
+  // stepping-stone angle (e.g. the vertically-opposite angle in the two-step method)
+  if(via){
+    const vv=via.key.split('.')[0], vq=via.key.split('.')[1];
+    const vxx=vv==='top'?x1t:x1b, vyy=vv==='top'?TOPY:BOTY;
+    const vcol=getCss(via.color||'--x');
+    svg.appendChild(svgEl('path',{d:arcPath(vxx,vyy,R,sec[vq].a0,sec[vq].a1),fill:'none',stroke:vcol,'stroke-width':6,'stroke-linecap':'round'}));
+    const [vlx,vly]=polar(vxx,vyy,R+22,sec[vq].mid);
+    const vt=svgEl('text',{x:vlx,y:vly+6,'text-anchor':'middle',class:'anglabel',fill:vcol});
+    vt.textContent=via.val+'°'; svg.appendChild(vt);
+  }
+  if(shape){
+    const sf=(typeof shape==='string')?shape:shape.fam;
+    const sd=(typeof shape==='object')?shape.side:undefined;
+    drawShapeTrace(svg,ang,sf,x1t,x1b,sd);
+  }
+}
+
+/* ============================================================
+   SHARED — highlight two (or more) named angles with text labels
+   ============================================================ */
+function highlightAngles(svg, ang, items, shape){
+  svg.innerHTML='';
+  const {x1t,x1b}=drawFrame(svg,ang);
+  const R=30, sec=vertexSectors(ang);
+  ['top','bot'].forEach(vt=>{const yy=vt==='top'?TOPY:BOTY;const xx=vt==='top'?x1t:x1b;
+    ['TL','TR','BL','BR'].forEach(q=>{svg.appendChild(svgEl('path',{d:arcPath(xx,yy,R,sec[q].a0,sec[q].a1),fill:'none',stroke:'#e4ebf4','stroke-width':4}));});
+  });
+  items.forEach(it=>{
+    const [v,q]=it.key.split('.');
+    const xx=v==='top'?x1t:x1b, yy=v==='top'?TOPY:BOTY;
+    const col=getCss(it.color||'--f');
+    svg.appendChild(svgEl('path',{d:arcPath(xx,yy,R,sec[q].a0,sec[q].a1),fill:'none',stroke:col,'stroke-width':6,'stroke-linecap':'round'}));
+    const [lx,ly]=polar(xx,yy,R+24,sec[q].mid);
+    const t=svgEl('text',{x:lx,y:ly+6,'text-anchor':'middle',class:'anglabel',fill:col});
+    t.textContent=it.label; svg.appendChild(t);
+  });
+  if(shape) drawShapeTrace(svg,ang,shape.fam,x1t,x1b,shape.side);
+  return {x1t,x1b};
+}
+
+/* ============================================================
+   MODE 5 — TRANSVERSALS  (vocabulary + name-the-pair quiz)
+   ============================================================ */
+const TERMS=['Corresponding','Vertically opposite','Alternate','Co-interior'];
+const NAMING=[
+  {term:'Corresponding',      keys:['top.BR','bot.BR'], shape:{fam:'f'}},
+  {term:'Corresponding',      keys:['top.TL','bot.TL'], shape:{fam:'f',side:'left'}},
+  {term:'Vertically opposite',keys:['top.TR','top.BL'], shape:{fam:'x'}},
+  {term:'Vertically opposite',keys:['top.TL','top.BR'], shape:{fam:'x'}},
+  {term:'Alternate',          keys:['top.BL','bot.TR'], shape:{fam:'z'}},
+  {term:'Co-interior',        keys:['top.BL','bot.TL'], shape:{fam:'c'}}
+];
+const TQ=[
+  {q:'A line that crosses two or more other lines is called a…', opts:['Transversal','Parallel line','Perpendicular line','Vertex'], a:0},
+  {q:'When a transversal crosses two lines, how many angles are made in total?', opts:['4','6','8','12'], a:2},
+  {q:'Angles in the <b>same position</b> at each crossing are called…', opts:['Corresponding','Co-interior','Vertically opposite','Alternate'], a:0},
+  {q:'Angles that trace a <b>Z-shape</b> between two parallel lines are…', opts:['Alternate','Corresponding','Co-interior','Adjacent'], a:0},
+  {q:'<b>Co-interior</b> angles (between the lines, same side) add up to…', opts:['90°','180°','360°','They are always equal'], a:1},
+  {q:'On a diagram, two lines are shown to be <b>parallel</b> using matching…', opts:['Arrow marks','Numbers','Dots','Colours'], a:0},
+  {q:'Angles that sit <b>between</b> the two parallel lines are the…', opts:['Interior angles','Exterior angles','Right angles','Reflex angles'], a:0}
+];
+let tvScore=0, tvDone=0;
+function transversalMode(){
+  const wrap=modeShell();
+  const stageBox=document.createElement('div'); stageBox.className='stageBox';
+  const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`}); stageBox.appendChild(svg);
+  wrap.appendChild(stageBox);
+  const panel=document.createElement('div'); panel.className='panel';
+  wrap.appendChild(panel);
+
+  const ang=38+Math.floor(seed()*96);          // 38..133
+  const naming = seed()<0.55;
+  let prompt, options, correctIdx, pair=null;
+
+  if(naming){
+    pair=NAMING[Math.floor(seed()*NAMING.length)];
+    highlightAngles(svg,ang,[
+      {key:pair.keys[0],label:'a',color:'--f'},
+      {key:pair.keys[1],label:'b',color:'--c'}
+    ]);
+    prompt=`The <b>slanted line</b> crossing both parallels is the <b>transversal</b>. What is the relationship between angle <b style="color:var(--f)">a</b> and angle <b style="color:var(--c)">b</b>?`;
+    options=TERMS; correctIdx=TERMS.indexOf(pair.term);
+  }else{
+    drawFrame(svg,ang);
+    const q=TQ[Math.floor(seed()*TQ.length)];
+    prompt=q.q; options=q.opts; correctIdx=q.a;
+  }
+
+  panel.innerHTML=`<div class="row" style="justify-content:space-between">
+      <span class="pill">Transversals</span>
+      <span class="scoreline">Score: ${tvScore} / ${tvDone}</span></div>
+    <h2>🧭 ${naming?'Name the angle pair':'Transversal question'}</h2>
+    <p>${prompt}</p>`;
+  const opts=document.createElement('div'); opts.className='chipRow'; panel.appendChild(opts);
+  const fb=document.createElement('div'); fb.className='feedback'; panel.appendChild(fb);
+  const next=document.createElement('button'); next.className='btn good'; next.style.marginTop='12px';
+  next.textContent='Next →'; next.disabled=true; next.onclick=()=>transversalMode();
+  panel.appendChild(next);
+
+  let answered=false;
+  options.forEach((label,i)=>{
+    const b=document.createElement('button'); b.className='chip'; b.innerHTML=label;
+    b.onclick=()=>{
+      if(answered) return; answered=true; tvDone++;
+      const correct=(i===correctIdx);
+      if(correct){ tvScore++; b.style.background='var(--good)'; b.style.color='#fff'; b.style.borderColor='transparent';
+        fb.className='feedback good';
+        fb.innerHTML=naming?`✅ Yes! Angles a and b are <b>${options[correctIdx].toLowerCase()}</b> angles.`:'✅ Correct!';
+      }else{
+        b.style.background='var(--bad)'; b.style.color='#fff'; b.style.borderColor='transparent';
+        const cb=opts.children[correctIdx]; cb.style.background='var(--good)'; cb.style.color='#fff'; cb.style.borderColor='transparent';
+        fb.className='feedback bad'; fb.innerHTML=`The answer is <b>${options[correctIdx]}</b>.`;
+      }
+      if(naming && pair.shape){
+        highlightAngles(svg,ang,[
+          {key:pair.keys[0],label:'a',color:'--f'},
+          {key:pair.keys[1],label:'b',color:'--c'}
+        ], pair.shape);
+      }
+      next.disabled=false;
+      panel.querySelector('.scoreline').textContent=`Score: ${tvScore} / ${tvDone}`;
+    };
+    opts.appendChild(b);
+  });
+}
+
+/* ============================================================
+   MODE 6 — ADVANCED  (algebraic angle equations)
+   ============================================================ */
+function fmtCore(m,c){ return `${m===1?'':m}x` + (c>0?` + ${c}`:c<0?` − ${-c}`:''); }
+function fmtExpr(m,c){ return `(${fmtCore(m,c)})°`; }
+const ADV_RELS=[
+  {term:'Corresponding',      equal:true,  g:'top.BR', o:'bot.BR', shape:{fam:'f'}},
+  {term:'Vertically opposite',equal:true,  g:'top.BR', o:'top.TL', shape:{fam:'x'}},
+  {term:'Alternate',          equal:true,  g:'top.BL', o:'bot.TR', shape:{fam:'z'}},
+  {term:'Co-interior',        equal:false, g:'top.BL', o:'bot.TL', shape:{fam:'c'}}
+];
+function makeAdv(){
+  const rel=ADV_RELS[Math.floor(seed()*ADV_RELS.length)];
+  let m,c,x,val;
+  for(let i=0;i<500;i++){
+    m=2+Math.floor(seed()*2);              // 2 or 3
+    x=5+Math.floor(seed()*36);             // 5..40
+    c=5*Math.floor(seed()*9);              // 0,5,...,40
+    val=m*x+c;
+    if(rel.equal){ if(val>=25&&val<=155) break; }
+    else { const o=180-val; if(val>=25&&val<=155 && o>=25 && o<=155) break; }
+  }
+  const other=rel.equal?val:180-val;
+  return {rel,m,c,x,val,other};
+}
+let advScore=0, advDone=0;
+function advancedMode(){
+  const wrap=modeShell();
+  const stageBox=document.createElement('div'); stageBox.className='stageBox';
+  const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`}); stageBox.appendChild(svg);
+  wrap.appendChild(stageBox);
+  const panel=document.createElement('div'); panel.className='panel';
+  wrap.appendChild(panel);
+
+  const p=makeAdv();
+  const expr=fmtExpr(p.m,p.c);
+  highlightAngles(svg,p.val,[
+    {key:p.rel.o,label:p.other+'°',color:'--f'},
+    {key:p.rel.g,label:expr,color:'--c'}
+  ], p.rel.shape);
+
+  panel.innerHTML=`<div class="row" style="justify-content:space-between">
+      <span class="pill">Advanced · algebra</span>
+      <span class="scoreline">Score: ${advScore} / ${advDone}</span></div>
+    <h2>🚀 Find <span style="color:var(--c)">x</span></h2>
+    <p>The <b style="color:var(--f)">blue angle</b> is <b>${p.other}°</b> and the <b style="color:var(--c)">orange angle</b> is <b>${expr}</b>.
+       They are <b>${p.rel.term.toLowerCase()}</b> angles <span class="lt">(${({Corresponding:'F',['Vertically opposite']:'X',Alternate:'Z',['Co-interior']:'C'})[p.rel.term]}-angles)</span>.
+       Form an equation and solve for <b>x</b>.</p>`;
+  const ab=document.createElement('div'); ab.className='answerBox';
+  ab.innerHTML=`x = <input type="number" id="aIn" placeholder="?">
+    <button class="btn" id="aCheck">Check</button>
+    <button class="btn ghost" id="aHint">Clue</button>`;
+  panel.appendChild(ab);
+  const fb=document.createElement('div'); fb.className='feedback'; panel.appendChild(fb);
+  const hb=document.createElement('div'); hb.className='hintBox'; panel.appendChild(hb);
+  const next=document.createElement('button'); next.className='btn good'; next.style.marginTop='12px';
+  next.textContent='Next →'; next.disabled=true; next.onclick=()=>advancedMode();
+  panel.appendChild(next);
+
+  const core=fmtCore(p.m,p.c);
+  let answered=false;
+  ab.querySelector('#aCheck').onclick=()=>{
+    if(answered) return;
+    const v=parseInt(ab.querySelector('#aIn').value,10);
+    advDone++;
+    if(v===p.x){
+      answered=true; advScore++;
+      fb.className='feedback good';
+      fb.innerHTML=`✅ Correct! x = <b>${p.x}</b>${p.rel.equal?`, so the angle is ${p.m}×${p.x}${p.c?` + ${p.c}`:''} = ${p.val}°.`:'.'}`;
+      next.disabled=false;
+    }else{
+      fb.className='feedback bad';
+      fb.textContent='Not yet — use a clue to build the equation step by step.';
+    }
+    panel.querySelector('.scoreline').textContent=`Score: ${advScore} / ${advDone}`;
+  };
+  let hs=0;
+  const rhs = p.rel.equal ? `${p.other}` : `180`;
+  const afterC = p.rel.equal ? (p.other - p.c) : (180 - p.other - p.c);
+  const clues=[
+    p.rel.equal
+      ? `<b>Clue 1:</b> <b>${p.rel.term}</b> angles are <b>equal</b>, so set the two angles equal: ${core} = ${p.other}.`
+      : `<b>Clue 1:</b> <b>Co-interior</b> angles <b>add up to 180°</b>, so: ${core} + ${p.other} = 180.`,
+    p.rel.equal
+      ? `<b>Clue 2:</b> Take ${p.c} from both sides: ${p.m}x = ${p.other} − ${p.c} = <b>${afterC}</b>.`
+      : `<b>Clue 2:</b> Take ${p.other}${p.c?` and ${p.c}`:''} from both sides: ${p.m}x = 180 − ${p.other}${p.c?` − ${p.c}`:''} = <b>${afterC}</b>.`,
+    `<b>Clue 3:</b> Divide by ${p.m}: x = ${afterC} ÷ ${p.m} = <b>${p.x}</b>.`
+  ];
+  ab.querySelector('#aHint').onclick=()=>{
+    hb.classList.add('show'); hs++;
+    hb.innerHTML=clues[Math.min(hs-1,clues.length-1)];
+  };
+  ab.querySelector('#aIn').focus();
+}
+
+/* router map */
+const routes={explore:exploreMode, extend:extendMode, calc:calcMode, challenge:challengeMode,
+  transversal:transversalMode, advanced:advancedMode};
+
+renderHome();
+</script>
+</body>
+</html>
